@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pydantic import BaseModel
+from pydantic import BaseModel, EmailStr
 
 from app.schemas.course import CourseResponse
 
@@ -28,3 +28,16 @@ class ProgressResponse(BaseModel):
     progress: float
     completed_lessons: int
     total_lessons: int
+
+
+class StudentProgressResponse(BaseModel):
+    id: int
+    name: str
+    email: EmailStr
+    enrolled_at: datetime
+    progress: float
+    last_access_at: datetime
+    completed_lessons: int
+    total_lessons: int
+
+    model_config = {"from_attributes": True}

@@ -72,3 +72,35 @@ class EnrollmentService:
         total = db.query(Lesson).join(Chapter).filter(Chapter.course_id == enrollment.course_id).count()
         completed = db.query(LessonProgress).filter_by(enrollment_id=enrollment.id).count()
         enrollment.progress = round((completed / total) * 100, 2) if total else 0
+
+    @staticmethod
+    def list_course_students(db: Session, course_id: int) -> list[dict]:
+        total_lessons = db.query(Lesson).join(Chapter).filter(Chapter.course_id == course_id).count()
+
+        enrollments = (
+            db.query(Enrollment, User)
+            .join(User, Enrollment.user_id == User.id)
+            .filter(Enrollment.course_id == course_id)
+            .order_by(Enrollment.enrolled_at.desc())
+            .all()
+        )
+
+        result = []
+        for enrollment, user in enrollments:
+            completed = (
+                db.query(LessonProgress)
+                .filter(LessonProgress.enrollment_id == enrollment.id)
+                .count()
+            )
+            result.append({
+                "id": user.id,
+                "name": user.name,
+                "email": user.email,
+                "enrolled_at": enrollment.enrolled_at,
+                "progress": enrollment.progress,
+                "last_access_at": enrollment.last_access_at,
+                "completed_lessons": completed,
+                "total_lessons": total_lessons,
+            })
+
+        return result

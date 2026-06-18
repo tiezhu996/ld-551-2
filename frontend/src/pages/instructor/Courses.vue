@@ -18,7 +18,7 @@
         <template #default="{ row }">
           <el-button size="small">编辑</el-button>
           <el-button size="small" @click="archive(row.id)">下架</el-button>
-          <el-button size="small" type="primary">学生数据</el-button>
+          <el-button size="small" type="primary" @click="openStudentDialog(row)">学生数据</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -43,6 +43,30 @@
         <el-button type="primary" @click="create">保存</el-button>
       </template>
     </el-dialog>
+
+    <el-dialog v-model="studentDialogVisible" :title="`${currentCourse?.title || ''} - 学生数据`" width="900">
+      <el-table :data="students" border v-loading="studentsLoading">
+        <el-table-column prop="name" label="学员姓名" min-width="120" />
+        <el-table-column prop="email" label="邮箱" min-width="180" />
+        <el-table-column label="注册时间" width="180">
+          <template #default="{ row }">{{ formatDate(row.enrolled_at) }}</template>
+        </el-table-column>
+        <el-table-column label="学习进度" min-width="200">
+          <template #default="{ row }">
+            <div class="progress-cell">
+              <el-progress :percentage="Math.round(row.progress)" :stroke-width="10" />
+              <span class="progress-text">{{ row.completed_lessons }}/{{ row.total_lessons }} 课时</span>
+            </div>
+          </template>
+        </el-table-column>
+        <el-table-column label="最后学习" width="180">
+          <template #default="{ row }">{{ formatDate(row.last_access_at) }}</template>
+        </el-table-column>
+      </el-table>
+      <template #footer>
+        <el-button @click="studentDialogVisible = false">关闭</el-button>
+      </template>
+    </el-dialog>
   </section>
 </template>
 
@@ -52,6 +76,7 @@ import request from '@/utils/request'
 import { CourseLevel, CourseStatus, courseStatusLabel } from '@/constants/enums'
 import { useCourseStore } from '@/stores/courseStore'
 import type { Course } from '@/types/course'
+import type { StudentProgress } from '@/types/enrollment'
 
 const courseStore = useCourseStore()
 const rows = ref<Course[]>([])
@@ -64,6 +89,11 @@ const form = reactive({
   price: 0,
   cover_image: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3'
 })
+
+const studentDialogVisible = ref(false)
+const students = ref<StudentProgress[]>([])
+const studentsLoading = ref(false)
+const currentCourse = ref<Course | null>(null)
 
 async function load() {
   rows.value = await request.get<unknown, Course[]>('/instructor/courses')
@@ -80,5 +110,41 @@ async function archive(id: number) {
   await load()
 }
 
+async function openStudentDialog(course: Course) {
+  currentCourse.value = course
+  studentDialogVisible.value = true
+  studentsLoading.value = true
+  try {
+    students.value = await request.get<unknown, StudentProgress[]>(`/instructor/courses/${course.id}/students`)
+  } finally {
+    studentsLoading.value = false
+  }
+}
+
+function formatDate(dateStr: string): string {
+  const date = new Date(dateStr)
+  return date.toLocaleString('zh-CN', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit'
+  })
+}
+
 onMounted(load)
 </script>
+
+<style scoped>
+.progress-cell {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.progress-text {
+  font-size: 12px;
+  color: #6b7280;
+  white-space: nowrap;
+}
+</style>

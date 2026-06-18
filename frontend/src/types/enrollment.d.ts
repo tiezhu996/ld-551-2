@@ -17,3 +17,14 @@ export interface ProgressSummary {
   completed_lessons: number
   total_lessons: number
 }
+
+export interface StudentProgress {
+  id: number
+  name: string
+  email: string
+  enrolled_at: string
+  progress: number
+  last_access_at: string
+  completed_lessons: number
+  total_lessons: number
+}
